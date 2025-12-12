@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spanish II Semester Exam</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Added jsPDF library for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f3f4f6;
+        }
+
+        .spanish-gradient {
+            background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+        }
+
+        .card-shadow {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        .fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .option-btn {
+            transition: all 0.2s ease;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .option-btn.selected {
+            background-color: #e5e7eb !important;
+            border-color: #9ca3af !important;
+            color: #1f2937 !important;
+        }
+
+        .warning-box {
+            background-color: #fee2e2;
+            border: 2px solid #ef4444;
+            color: #991b1b;
+            animation: pulse-border 2s infinite;
+        }
+        @keyframes pulse-border {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        .question-image {
+            max-height: 250px;
+            object-fit: contain;
+            border-radius: 0.75rem;
+            margin-bottom: 1.5rem;
+            width: 100%;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none">
+        <div class="absolute top-[-10%] left-[-10%] w-96 h-96 bg-red-200 rounded-full mix-blend-multiply filter blur-3xl opacity-50"></div>
+        <div class="absolute bottom-[-10%] right-[-10%] w-96 h-96 bg-yellow-200 rounded-full mix-blend-multiply filter blur-3xl opacity-50"></div>
+    </div>
+
+    <div class="w-full max-w-2xl bg-white rounded-3xl card-shadow overflow-hidden min-h-[600px] flex flex-col relative">
+        
+        <div class="spanish-gradient p-6 text-white flex justify-between items-center sticky top-0 z-10">
+            <div>
+                <h1 class="text-2xl font-bold flex items-center gap-2">
+                    <i class="fas fa-graduation-cap text-yellow-300"></i>
+                    Spanish II Semester Exam
+                </h1>
+                <p class="text-red-100 text-sm opacity-90">First Semester Comprehensive</p>
+            </div>
+            <!-- Score badge hidden during quiz -->
+            <div id="score-badge" class="hidden bg-white/20 backdrop-blur-sm px-4 py-2 rounded-lg font-bold">
+                Progress: <span id="current-score">0</span>
+            </div>
+        </div>
+
+        <div id="progress-container" class="hidden w-full bg-gray-200 h-1.5 sticky top-[88px] z-10">
+            <div id="progress-bar" class="bg-yellow-400 h-1.5 transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <div class="flex-grow p-6 md:p-8 flex flex-col justify-center relative overflow-y-auto">
+            
+            <!-- START SCREEN -->
+            <div id="start-screen" class="fade-in text-center space-y-6">
+                <div class="w-24 h-24 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-book-reader text-4xl text-red-600"></i>
+                </div>
+                <h2 class="text-3xl font-bold text-gray-800">Exam Review</h2>
+                <p class="text-gray-600 max-w-md mx-auto">
+                    This practice exam contains <strong>graded questions</strong> from the First Semester Exam, plus extra translation practice.
+                    <br><br>
+                    Topics include:
+                    <br>• Vocabulary & Commands
+                    <br>• Ser vs. Estar (Multiple Choice + Translation)
+                    <br>• Present Tense Conjugations (Multiple Choice + Translation)
+                    <br>• Geography & Flags
+                </p>
+
+                <div class="max-w-xs mx-auto text-left">
+                    <label class="block text-gray-700 font-bold mb-2 text-sm ml-1">Student Name <span class="text-red-500">*</span></label>
+                    <input type="text" id="initial-student-name" class="w-full p-3 border-2 border-gray-300 rounded-xl focus:border-red-500 outline-none transition" placeholder="Enter First and Last Name">
+                </div>
+
+                <button onclick="startQuiz()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-8 rounded-xl shadow-lg transform transition hover:scale-105 active:scale-95">
+                    Start Exam
+                </button>
+            </div>
+
+            <!-- QUESTION SCREEN -->
+            <div id="question-screen" class="hidden fade-in w-full pb-8">
+                <div class="flex justify-between items-start mb-6">
+                    <span class="text-xs font-bold tracking-wider text-red-600 uppercase">Question <span id="q-number">1</span>/<span id="total-questions">49</span></span>
+                    <button onclick="showHint()" id="hint-btn" class="text-gray-400 hover:text-yellow-500 transition-colors" title="Show Hint">
+                        <i class="far fa-lightbulb text-xl"></i>
+                    </button>
+                </div>
+
+                <div id="hint-box" class="hidden mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg text-sm text-yellow-800 flex items-start gap-2">
+                    <i class="fas fa-info-circle mt-0.5"></i>
+                    <span id="hint-text"></span>
+                </div>
+
+                <div id="image-container" class="hidden">
+                    <img id="question-img" src="" alt="Question Image" class="question-image">
+                </div>
+
+                <h3 id="question-text" class="text-lg md:text-xl font-semibold text-gray-800 mb-6 leading-snug">
+                    <!-- Question goes here -->
+                </h3>
+
+                <div id="options-container" class="space-y-3">
+                    <!-- Options injected via JS -->
+                </div>
+
+                <!-- Input area for Text Questions -->
+                <div id="text-input-container" class="hidden space-y-4">
+                    <input type="text" id="answer-input" class="w-full p-4 border-2 border-gray-300 rounded-xl text-lg focus:border-red-500 outline-none transition" placeholder="Type your translation here..." autocomplete="off">
+                    <!-- Submit button for text (renamed to avoid confusion, acts as Next) -->
+                    <button id="submit-text-btn" class="w-full bg-gray-900 hover:bg-gray-800 text-white font-bold py-3 px-6 rounded-xl shadow-lg transition-transform active:scale-95">
+                        Submit & Next
+                    </button>
+                </div>
+
+                <!-- Feedback Area (HIDDEN BY DEFAULT NOW) -->
+                <div id="feedback-area" class="hidden mt-6 p-4 rounded-xl border-l-4">
+                    <!-- Content hidden per request -->
+                </div>
+
+                <!-- Big Next Button -->
+                <div class="mt-8">
+                    <button id="next-btn" onclick="nextQuestion()" class="hidden w-full bg-gray-900 hover:bg-gray-800 text-white py-4 px-6 rounded-xl font-bold text-lg shadow-lg transition-transform transform hover:scale-[1.02] flex items-center justify-center gap-2">
+                        Next Question <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- RESULTS SCREEN -->
+            <div id="result-screen" class="hidden fade-in text-center space-y-6 pb-8">
+                <div id="result-icon-container" class="w-24 h-24 mx-auto rounded-full flex items-center justify-center text-4xl border-4"></div>
+                
+                <h2 class="text-2xl font-bold text-gray-800">Exam Completed</h2>
+
+                <div class="grid grid-cols-2 gap-4 max-w-xs mx-auto">
+                    <div class="bg-gray-50 p-4 rounded-lg col-span-2">
+                        <div class="text-xs text-gray-500 uppercase font-bold">Final Score</div>
+                        <div id="final-score-display" class="text-3xl font-bold text-gray-900">0 / 100</div>
+                    </div>
+                    <div class="bg-green-50 p-2 rounded-lg">
+                        <div class="text-[10px] text-green-600 uppercase font-bold">Correct</div>
+                        <div id="final-correct" class="text-lg font-bold text-green-700">0</div>
+                    </div>
+                    <div class="bg-red-50 p-2 rounded-lg">
+                        <div class="text-[10px] text-red-600 uppercase font-bold">Wrong</div>
+                        <div id="final-wrong" class="text-lg font-bold text-red-700">0</div>
+                    </div>
+                </div>
+
+                <div id="message-container" class="p-3 bg-blue-50 text-blue-800 rounded-lg text-sm"></div>
+
+                <!-- CERTIFICATE DISPLAY SECTION (Initially Hidden) -->
+                <div id="cert-display-section" class="hidden space-y-4 border-t pt-6 mt-4 fade-in">
+                    <div class="bg-green-50 border border-green-200 p-4 rounded-xl">
+                        <h3 class="font-bold text-green-800 text-lg mb-2"><i class="fas fa-check-circle"></i> Certificate Ready!</h3>
+                        <p class="text-sm text-green-700 mb-3">
+                            Your certificate has been generated. It should download automatically as a PDF. If not, click the button below.
+                        </p>
+                    </div>
+
+                    <!-- Certificate Image Preview (Still needed for the canvas logic, but hidden or styled appropriately) -->
+                    <div class="relative group">
+                        <img id="generated-cert-img" src="" alt="Certificate Preview" class="w-full rounded-lg shadow-xl border border-gray-200">
+                    </div>
+
+                    <button id="download-pdf-btn" class="block w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg shadow-lg text-center transition-colors">
+                        <i class="fas fa-file-pdf"></i> Download PDF
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Hidden Canvas for drawing -->
+    <canvas id="certCanvas" width="800" height="1100" class="hidden"></canvas>
+
+    <script>
+        // Data
+        // Includes Original PDF Questions AND New Translation Questions
+        const questions = [
+            // VOCABULARY / EXPRESSIONS (Multiple Choice)
+            { text: "Q1. What does the following expression mean in Spanish? 'Raise your hand'", hint: "Levantar = to raise", options: [
+                { text: "Levante la mano", correct: true, rationale: "Correct translation." },
+                { text: "Baje la mano", correct: false, rationale: "Means 'Lower your hand'." },
+                { text: "Levante la cabeza", correct: false, rationale: "Means 'Raise your head'." },
+                { text: "Baje la pierna", correct: false, rationale: "Means 'Lower your leg'." }
+            ]},
+            { text: "Q2. What does the following expression mean? 'Take out your notebook'", hint: "Cuaderno = Notebook", options: [
+                { text: "Saquen sus cuadernos", correct: true, rationale: "Correct translation." },
+                { text: "Saquen sus libros", correct: false, rationale: "Means 'Take out your books'." },
+                { text: "Saquen sus chromebooks", correct: false, rationale: "Means 'Take out your chromebooks'." },
+                { text: "Saquen sus notas", correct: false, rationale: "Means 'Take out your notes'." }
+            ]},
+            { text: "Q3. What does the following expression mean? 'Close the door'", hint: "Cerrar = to close, Puerta = door", options: [
+                { text: "Cierra la puerta", correct: true, rationale: "Correct translation." },
+                { text: "Abre la puerta", correct: false, rationale: "Means 'Open the door'." },
+                { text: "Cierra la ventana", correct: false, rationale: "Means 'Close the window'." },
+                { text: "Abre la ventana", correct: false, rationale: "Means 'Open the window'." }
+            ]},
+            // ADJECTIVES (Multiple Choice)
+            { text: "Q4. Which choice means 'short' (height)?", hint: "Opposite of Alto", options: [
+                { text: "Bajo / Baja", correct: true, rationale: "Bajo refers to height." },
+                { text: "Delgado / Delgada", correct: false, rationale: "Means thin." },
+                { text: "Viejo / Vieja", correct: false, rationale: "Means old." },
+                { text: "Grande", correct: false, rationale: "Means big." }
+            ]},
+            { text: "Q5. What is the opposite of 'young'?", hint: "Young = Joven", options: [
+                { text: "Viejo / Vieja", correct: true, rationale: "Means Old." },
+                { text: "Joven", correct: false, rationale: "Means Young (this is the synonym, not opposite)." },
+                { text: "De piel clara", correct: false, rationale: "Means light-skinned." },
+                { text: "Alto / Alta", correct: false, rationale: "Means Tall." }
+            ]},
+            // Image: Man lifting weights (Man)
+            { text: "Q6. Choose the adjective that best describes the man.", image: "https://images.unsplash.com/photo-1526506118085-60ce8714f8c5?auto=format&fit=crop&w=600&q=80", hint: "He looks strong / muscular.", options: [
+                { text: "fuerte", correct: true, rationale: "Means Strong." },
+                { text: "moreno", correct: false, rationale: "Means dark-haired/skinned." },
+                { text: "gordo", correct: false, rationale: "Means fat." },
+                { text: "flaco", correct: false, rationale: "Means skinny/weak." }
+            ]},
+            { text: "Q7. Which choice means 'medium height'?", hint: "Not tall, not short.", options: [
+                { text: "De estatura media", correct: true, rationale: "Direct translation." },
+                { text: "Pequeño / Pequeña", correct: false, rationale: "Means small." },
+                { text: "Calvo / Calva", correct: false, rationale: "Means bald." },
+                { text: "Rubio / Rubia", correct: false, rationale: "Means blonde." }
+            ]},
+            // Image: Woman with long dark hair
+            { text: "Q8. Choose the sentence that describes the picture best.", image: "https://images.unsplash.com/photo-1554519934-e32b1629d9ee?q=80&w=1287&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D", hint: "She has long hair.", options: [
+                { text: "La mujer de pelo largo", correct: true, rationale: "The woman with long hair." },
+                { text: "La mujer de pelo corto", correct: false, rationale: "The woman with short hair." },
+                { text: "La mujer de pelo rojo", correct: false, rationale: "The woman with red hair." },
+                { text: "La mujer sin pelo", correct: false, rationale: "The woman with no hair." }
+            ]},
+            // Image: Puppy in a cup (Really Small)
+            { text: "Q9. Which sentence describes the picture best?", image: "https://images.unsplash.com/photo-1650454030725-4ee34dd58a31?q=80&w=1169&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D", hint: "The dog is tiny.", options: [
+                { text: "El perro es pequeño", correct: true, rationale: "The dog is small." },
+                { text: "El perro es alto", correct: false, rationale: "The dog is tall." },
+                { text: "El perro es azul", correct: false, rationale: "The dog is blue." },
+                { text: "El perro es grande", correct: false, rationale: "The dog is big." }
+            ]},
+            { text: "Q10. Which option means 'dark-skinned'?", hint: "Not rubio.", options: [
+                { text: "Moreno / Morena", correct: true, rationale: "Correct." },
+                { text: "Joven", correct: false, rationale: "Young." },
+                { text: "Calvo / Calva", correct: false, rationale: "Bald." },
+                { text: "Rubio / Rubia", correct: false, rationale: "Blonde." }
+            ]},
+            { text: "Q11. How do you say 'red-haired' in Spanish?", hint: "Pelo + Rojo", options: [
+                { text: "Pelirrojo / Pelirroja", correct: true, rationale: "Correct." },
+                { text: "Moreno / Morena", correct: false, rationale: "Dark-haired." },
+                { text: "Calvo / Calva", correct: false, rationale: "Bald." },
+                { text: "De cabello largo", correct: false, rationale: "Long-haired." }
+            ]},
+            // Image: Bald man 
+            { text: "Q12. Write the adjective that describes a man with no hair.", image: "https://images.unsplash.com/photo-1504257432389-52343af06ae3?auto=format&fit=crop&w=600&q=80", hint: "Starts with C.", options: [
+                { text: "Calvo", correct: true, rationale: "Bald." },
+                { text: "Rubio", correct: false, rationale: "Blonde." },
+                { text: "Alto", correct: false, rationale: "Tall." },
+                { text: "Feo", correct: false, rationale: "Ugly." }
+            ]},
+            
+            // SER VS ESTAR (Original Multiple Choice + New Translation)
+            
+            // Q13 Pair
+            { text: "Q13. Complete: 'Yo ___ estudiante.'", image: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=600&q=80", hint: "Occupation uses Ser.", options: [
+                { text: "soy", correct: true, rationale: "Ser (Yo)." },
+                { text: "es", correct: false, rationale: "Ser (Él/Ella)." },
+                { text: "está", correct: false, rationale: "Estar." },
+                { text: "estamos", correct: false, rationale: "Estar." }
+            ]},
+            { text: "Q13b. What does 'Yo soy estudiante' mean?", type: "text", validAnswers: ["i am a student", "im a student"], hint: "Translate to English.", rationale: "Yo soy estudiante = I am a student." },
+
+            // Q14 Pair
+            { text: "Q14. Complete the sentence: 'Él ___ muy triste.'", image: "https://images.unsplash.com/photo-1516585427167-18e431cb192d?auto=format&fit=crop&w=600&q=80", hint: "Emotion/Condition uses Estar.", options: [
+                { text: "está", correct: true, rationale: "Estar (Él)." },
+                { text: "soy", correct: false, rationale: "Ser (Yo)." },
+                { text: "es", correct: false, rationale: "Ser (Él)." },
+                { text: "estamos", correct: false, rationale: "Estar (Nosotros)." }
+            ]},
+            { text: "Q14b. What does 'Él está muy triste' mean?", type: "text", validAnswers: ["he is very sad", "hes very sad"], hint: "Translate to English.", rationale: "Él está muy triste = He is very sad." },
+
+            // Q15 Pair
+            { text: "Q15. Complete: 'Tú y Mónica ___ amigas.'", image: "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=600&q=80", hint: "Relationship/Identity uses Ser.", options: [
+                { text: "son", correct: true, rationale: "Ser (Ellas/Ustedes)." },
+                { text: "están", correct: false, rationale: "Estar." },
+                { text: "somos", correct: false, rationale: "Ser (Nosotros)." },
+                { text: "eres", correct: false, rationale: "Ser (Tú)." }
+            ]},
+            { text: "Q15b. What does 'Tú y Mónica son amigas' mean?", type: "text", validAnswers: ["you and monica are friends"], hint: "Translate to English.", rationale: "Tú y Mónica son amigas = You and Monica are friends." },
+
+            // Q16 Pair
+            { text: "Q16. Complete: 'Nosotros ___ en la cafetería.'", image: "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=600&q=80", hint: "Location uses Estar.", options: [
+                { text: "estamos", correct: true, rationale: "Estar (Nosotros)." },
+                { text: "somos", correct: false, rationale: "Ser." },
+                { text: "están", correct: false, rationale: "Estar (Ellos)." },
+                { text: "son", correct: false, rationale: "Ser." }
+            ]},
+            { text: "Q16b. What does 'Nosotros estamos en la cafetería' mean?", type: "text", validAnswers: ["we are in the cafeteria", "we are at the cafeteria"], hint: "Translate to English.", rationale: "Nosotros estamos en la cafetería = We are in the cafeteria." },
+
+            // Q17 Pair
+            { text: "Q17. Complete: 'Mi hermano ___ enfermo.'", image: "https://media.istockphoto.com/id/1325578537/photo/sick-man-blowing-nose-in-tissue-sitting-on-sofa.jpg?s=612x612&w=0&k=20&c=6NqT0wX-t-F3e1yv_L-kXy_X_q-x-X-x-X-x-X-x-X-x", hint: "Health/Condition uses Estar.", options: [
+                { text: "está", correct: true, rationale: "Estar (Él)." },
+                { text: "estoy", correct: false, rationale: "Estar (Yo)." },
+                { text: "estáis", correct: false, rationale: "Estar (Vosotros)." },
+                { text: "soy", correct: false, rationale: "Ser." }
+            ]},
+            { text: "Q17b. What does 'Mi hermano está enfermo' mean?", type: "text", validAnswers: ["my brother is sick", "my brother is ill"], hint: "Translate to English.", rationale: "Mi hermano está enfermo = My brother is sick." },
+
+            // Q18 Pair
+            { text: "Q18. Complete: 'Hoy ___ lunes, 25 de diciembre.'", image: "https://images.unsplash.com/photo-1576014131795-d44019929e5e?auto=format&fit=crop&w=600&q=80", hint: "Date uses Ser.", options: [
+                { text: "es", correct: true, rationale: "Ser (3rd person singular)." },
+                { text: "está", correct: false, rationale: "Estar." },
+                { text: "son", correct: false, rationale: "Ser (Plural)." },
+                { text: "estamos", correct: false, rationale: "Estar." }
+            ]},
+
+            // Q19 Pair
+            { text: "Q19. Complete: '___ las cuatro de la tarde.'", image: "https://images.unsplash.com/photo-1563861826100-9cb868c62174?auto=format&fit=crop&w=600&q=80", hint: "Time uses Ser (Plural for numbers > 1).", options: [
+                { text: "Son", correct: true, rationale: "Ser (Plural)." },
+                { text: "Es", correct: false, rationale: "Ser (Singular)." },
+                { text: "Están", correct: false, rationale: "Estar." },
+                { text: "Estoy", correct: false, rationale: "Estar." }
+            ]},
+
+            // Q20 Pair
+            { text: "Q20. Complete: 'Mi hermana y Helen ___ en la universidad.'", image: "https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=600&q=80", hint: "Location uses Estar.", options: [
+                { text: "están", correct: true, rationale: "Estar (Ellas)." },
+                { text: "es", correct: false, rationale: "Ser." },
+                { text: "esta", correct: false, rationale: "Misspelling." },
+                { text: "está", correct: false, rationale: "Estar (Singular)." }
+            ]},
+            { text: "Q20b. What does 'Mi hermana y Helen están en la universidad' mean?", type: "text", validAnswers: ["my sister and helen are at the university", "my sister and helen are in the university", "my sister and helen are at university", "my sister and helen are at college"], hint: "Translate to English.", rationale: "Mi hermana y Helen están en la universidad = My sister and Helen are at the university." },
+
+            // Q21 Pair
+            { text: "Q21. Complete: 'Mi mamá ___ muy enojada.'", image: "https://images.unsplash.com/photo-1688398159040-5aea0cd2a919?q=80&w=1074&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D", hint: "Emotion uses Estar.", options: [
+                { text: "está", correct: true, rationale: "Estar (Ella)." },
+                { text: "es", correct: false, rationale: "Ser." },
+                { text: "esta", correct: false, rationale: "No accent." },
+                { text: "están", correct: false, rationale: "Estar (Plural)." }
+            ]},
+            { text: "Q21b. What does 'Mi mamá está muy enojada' mean?", type: "text", validAnswers: ["my mom is very angry", "my mother is very angry", "my mom is very mad", "my mother is very mad"], hint: "Translate to English.", rationale: "Mi mamá está muy enojada = My mom is very angry." },
+
+            // CONJUGATIONS (Original Multiple Choice + New Translation)
+
+            // Q22 Pair
+            { text: "Q22. Conjugate: escuchar / nosotros", hint: "Regular -ar", options: [
+                { text: "escuchamos", correct: true, rationale: "-amos ending." },
+                { text: "escuchas", correct: false, rationale: "Tú form." },
+                { text: "escucha", correct: false, rationale: "Él form." },
+                { text: "escuchais", correct: false, rationale: "Vosotros form." }
+            ]},
+            { text: "Q22b. What does 'Nosotros escuchamos' mean?", type: "text", validAnswers: ["we listen", "we are listening"], hint: "Translate to English.", rationale: "Escuchamos = We listen." },
+
+            // Q23 Pair
+            { text: "Q23. Conjugate: comprender / ella", hint: "Regular -er", options: [
+                { text: "comprende", correct: true, rationale: "-e ending." },
+                { text: "comprendes", correct: false, rationale: "Tú form." },
+                { text: "comprendo", correct: false, rationale: "Yo form." },
+                { text: "comprendemos", correct: false, rationale: "Nosotros form." }
+            ]},
+            { text: "Q23b. What does 'Ella comprende' mean?", type: "text", validAnswers: ["she understands"], hint: "Translate to English.", rationale: "Comprende = She understands." },
+
+            // Q24 Pair
+            { text: "Q24. Conjugate: Probar (o-ue) / Tú", hint: "Stem change o->ue", options: [
+                { text: "pruebas", correct: true, rationale: "Stem change applied." },
+                { text: "probas", correct: false, rationale: "Missing stem change." },
+                { text: "prueba", correct: false, rationale: "Él form." },
+                { text: "probamos", correct: false, rationale: "Nosotros form." }
+            ]},
+            { text: "Q24b. What does 'Tú pruebas' mean?", type: "text", validAnswers: ["you try", "you taste"], hint: "Translate to English.", rationale: "Pruebas = You try / You taste." },
+
+            // Q25 Pair
+            { text: "Q25. Conjugate: Empezar (e-ie) / Ella", hint: "Stem change e->ie", options: [
+                { text: "empieza", correct: true, rationale: "Stem change applied." },
+                { text: "empeza", correct: false, rationale: "Missing stem change." },
+                { text: "empiezo", correct: false, rationale: "Yo form." },
+                { text: "empezamos", correct: false, rationale: "Nosotros form." }
+            ]},
+            { text: "Q25b. What does 'Ella empieza' mean?", type: "text", validAnswers: ["she starts", "she begins"], hint: "Translate to English.", rationale: "Empieza = She starts/begins." },
+
+            // Q26 Pair
+            { text: "Q26. Conjugate: Mentir (e-ie) / Nosotros", hint: "Nosotros has NO stem change.", options: [
+                { text: "mentimos", correct: true, rationale: "No stem change in nosotros." },
+                { text: "mientimos", correct: false, rationale: "Incorrect stem change." },
+                { text: "miento", correct: false, rationale: "Yo form." },
+                { text: "miente", correct: false, rationale: "Él form." }
+            ]},
+            { text: "Q26b. What does 'Nosotros mentimos' mean?", type: "text", validAnswers: ["we lie", "we are lying"], hint: "Translate to English.", rationale: "Mentimos = We lie." },
+
+            // Q27 Pair
+            { text: "Q27. Conjugate: Volver (o-ue) / Yo", hint: "Stem change o->ue", options: [
+                { text: "vuelvo", correct: true, rationale: "Stem change applied." },
+                { text: "volvo", correct: false, rationale: "Missing stem change." },
+                { text: "vuelve", correct: false, rationale: "Él form." },
+                { text: "volvemos", correct: false, rationale: "Nosotros form." }
+            ]},
+            { text: "Q27b. What does 'Yo vuelvo' mean?", type: "text", validAnswers: ["i return", "i come back", "i go back", "i am coming back", "i am returning"], hint: "Translate to English.", rationale: "Vuelvo = I return / I come back." },
+
+            // Q28 Pair
+            { text: "Q28. Conjugate: Rogar (o-ue) / Ustedes", hint: "Stem change o->ue", options: [
+                { text: "ruegan", correct: true, rationale: "Stem change applied." },
+                { text: "rogan", correct: false, rationale: "Missing stem change." },
+                { text: "ruego", correct: false, rationale: "Yo form." },
+                { text: "rogamos", correct: false, rationale: "Nosotros form." }
+            ]},
+            { text: "Q28b. What does 'Ustedes ruegan' mean?", type: "text", validAnswers: ["you beg", "you all beg", "you guys beg"], hint: "Translate to English.", rationale: "Ruegan = You (plural) beg." },
+
+            // Q29 Pair
+            { text: "Q29. Conjugate: Devolver (o-ue) / Tú", hint: "Stem change o->ue", options: [
+                { text: "devuelves", correct: true, rationale: "Stem change applied." },
+                { text: "devolves", correct: false, rationale: "Missing stem change." },
+                { text: "devuelvo", correct: false, rationale: "Yo form." },
+                { text: "devolvemos", correct: false, rationale: "Nosotros form." }
+            ]},
+            { text: "Q29b. What does 'Tú devuelves' mean?", type: "text", validAnswers: ["you return", "you give back"], hint: "Translate to English.", rationale: "Devuelves = You return (items) / You give back." },
+
+            // Q30 Pair
+            { text: "Q30. Conjugate: prestar / ellos", hint: "Regular -ar", options: [
+                { text: "prestan", correct: true, rationale: "-an ending." },
+                { text: "presta", correct: false, rationale: "Él form." },
+                { text: "prestamos", correct: false, rationale: "Nosotros form." },
+                { text: "prestas", correct: false, rationale: "Tú form." }
+            ]},
+            { text: "Q30b. What does 'Ellos prestan' mean?", type: "text", validAnswers: ["they lend", "they loan"], hint: "Translate to English.", rationale: "Prestan = They lend." },
+
+            // Q31 Pair
+            { text: "Q31. Conjugate: montar / nosotros", hint: "Regular -ar", options: [
+                { text: "montamos", correct: true, rationale: "-amos ending." },
+                { text: "montan", correct: false, rationale: "Ellos form." },
+                { text: "monto", correct: false, rationale: "Yo form." },
+                { text: "montas", correct: false, rationale: "Tú form." }
+            ]},
+            { text: "Q31b. What does 'Nosotros montamos' mean?", type: "text", validAnswers: ["we ride", "we are riding"], hint: "Translate to English.", rationale: "Montamos = We ride." },
+
+            // Q32 Pair
+            { text: "Q32. Conjugate: lavar / yo", hint: "Regular -ar", options: [
+                { text: "lavo", correct: true, rationale: "-o ending." },
+                { text: "lavas", correct: false, rationale: "Tú form." },
+                { text: "lavamos", correct: false, rationale: "Nosotros form." },
+                { text: "lava", correct: false, rationale: "Él form." }
+            ]},
+            { text: "Q32b. What does 'Yo lavo' mean?", type: "text", validAnswers: ["i wash", "i am washing"], hint: "Translate to English.", rationale: "Lavo = I wash." },
+
+            // Q33 Pair
+            { text: "Q33. Conjugate: 'Pedro y tú (RECIBIR) un premio.'", hint: "Pedro y tú = Ustedes (in Latin America).", options: [
+                { text: "reciben", correct: true, rationale: "Ustedes/Ellos form." },
+                { text: "recibes", correct: false, rationale: "Tú form (singular)." },
+                { text: "recibo", correct: false, rationale: "Yo form." },
+                { text: "recibimos", correct: false, rationale: "Nosotros form." }
+            ]},
+
+            // Q34 Pair
+            { text: "Q34. Conjugate: 'Los chicos y yo (COMPRENDER) la lección.'", hint: "X y yo = Nosotros.", options: [
+                { text: "comprendemos", correct: true, rationale: "Nosotros form." },
+                { text: "comprenden", correct: false, rationale: "Ellos form." },
+                { text: "comprende", correct: false, rationale: "Él form." },
+                { text: "comprendo", correct: false, rationale: "Yo form." }
+            ]},
+            { text: "Q34b. What does 'Los chicos y yo comprendemos la lección' mean?", type: "text", validAnswers: ["the boys and i understand the lesson", "the guys and i understand the lesson", "the kids and i understand the lesson"], hint: "Translate to English.", rationale: "Comprendemos = We understand." },
+
+            // Q35 Pair
+            { text: "Q35. Conjugate: 'Yo (VENDER) mi carro.'", hint: "Regular -er", options: [
+                { text: "vendo", correct: true, rationale: "Yo form." },
+                { text: "vende", correct: false, rationale: "Él form." },
+                { text: "vendes", correct: false, rationale: "Tú form." },
+                { text: "vendemos", correct: false, rationale: "Nosotros form." }
+            ]},
+            { text: "Q35b. What does 'Yo vendo mi carro' mean?", type: "text", validAnswers: ["i sell my car", "i am selling my car"], hint: "Translate to English.", rationale: "Vendo = I sell." },
+
+            // Q36 Pair
+            { text: "Q36. Conjugate: 'Juan (VIVIR) en Texarkana.'", hint: "Regular -ir", options: [
+                { text: "vive", correct: true, rationale: "Él form." },
+                { text: "vivo", correct: false, rationale: "Yo form." },
+                { text: "vives", correct: false, rationale: "Tú form." },
+                { text: "viven", correct: false, rationale: "Ellos form." }
+            ]},
+            { text: "Q36b. What does 'Juan vive en Texarkana' mean?", type: "text", validAnswers: ["juan lives in texarkana", "juan lives in texarkana"], hint: "Translate to English.", rationale: "Vive = Lives." },
+
+            // Q37 Pair
+            // Image: Map of Argentina
+            { text: "Q37. Complete: 'Argentina ___ muy grande.'", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2c/Argentina_in_South_America_%28-Falkland_Islands%29.svg/640px-Argentina_in_South_America_%28-Falkland_Islands%29.svg.png", hint: "Description uses Ser.", options: [
+                { text: "es", correct: true, rationale: "Ser (Description)." },
+                { text: "está", correct: false, rationale: "Estar." },
+                { text: "son", correct: false, rationale: "Ser (Plural)." },
+                { text: "estamos", correct: false, rationale: "Estar." }
+            ]},
+            { text: "Q37b. What does 'Argentina es muy grande' mean?", type: "text", validAnswers: ["argentina is very big", "argentina is very large"], hint: "Translate to English.", rationale: "Es muy grande = Is very big." },
+
+            // GEOGRAPHY & MAPS (Multiple Choice)
+            { text: "Q38. Which Spanish-speaking country is located in South America?", hint: "Look for the one not in Europe or North America.", options: [
+                { text: "Paraguay", correct: true, rationale: "Correct." },
+                { text: "España", correct: false, rationale: "Europe." },
+                { text: "México", correct: false, rationale: "North America." },
+                { text: "Guinea Ecuatorial", correct: false, rationale: "Africa." }
+            ]},
+            { text: "Q39. Write the capital city of Spain.", hint: "Starts with M.", options: [
+                { text: "Madrid", correct: true, rationale: "Capital of Spain." },
+                { text: "Barcelona", correct: false, rationale: "Major city but not capital." },
+                { text: "Lima", correct: false, rationale: "Capital of Peru." },
+                { text: "Quito", correct: false, rationale: "Capital of Ecuador." }
+            ]},
+            // Image: Venezuela Flag
+            { text: "Q40. What country's flag is this? (Yellow, Blue with stars, Red)", image: "https://flagcdn.com/w640/ve.png", hint: "South American country.", options: [
+                { text: "Venezuela", correct: true, rationale: "The flag with the arc of stars." },
+                { text: "Ecuador", correct: false, rationale: "Similar but usually has a crest, no star arc." },
+                { text: "Colombia", correct: false, rationale: "Similar but no stars." },
+                { text: "None of them", correct: false, rationale: "Incorrect." }
+            ]},
+            { text: "Q41. Which of the following Spanish-speaking countries is located in Central America?", hint: "The isthmus.", options: [
+                { text: "Honduras", correct: true, rationale: "Correct." },
+                { text: "Colombia", correct: false, rationale: "South America." },
+                { text: "Spain", correct: false, rationale: "Europe." },
+                { text: "Guinea Ecuatorial", correct: false, rationale: "Africa." }
+            ]},
+            // Image: Mexico Flag
+            { text: "Q42. What country's flag is this? (Green, White with Eagle, Red)", image: "https://flagcdn.com/w640/mx.png", hint: "North American neighbor.", options: [
+                { text: "México", correct: true, rationale: "Correct." },
+                { text: "Uruguay", correct: false, rationale: "Incorrect." },
+                { text: "Paraguay", correct: false, rationale: "Incorrect." },
+                { text: "Ecuador", correct: false, rationale: "Incorrect." }
+            ]},
+            { text: "Q43. Lima is the capital of...", hint: "Country in the Andes.", options: [
+                { text: "Perú", correct: true, rationale: "Correct." },
+                { text: "Bolivia", correct: false, rationale: "Capital is La Paz/Sucre." },
+                { text: "Panamá", correct: false, rationale: "Capital is Panama City." },
+                { text: "Ecuador", correct: false, rationale: "Capital is Quito." }
+            ]},
+            // Image: Map of Cuba (Fixed URL)
+            { text: "Q44. Which country is this?", image: "https://upload.wikimedia.org/wikipedia/commons/7/74/Cuba_in_North_America.svg", hint: "Island in the Caribbean.", options: [
+                { text: "Cuba", correct: true, rationale: "Correct." },
+                { text: "Costa Rica", correct: false, rationale: "Central America (not an island)." },
+                { text: "Puerto Rico", correct: false, rationale: "Similar, but Cuba is the larger, longer island." },
+                { text: "La Habana", correct: false, rationale: "This is a city, not a country." }
+            ]},
+            { text: "Q45. True or False: Ecuador is the only Spanish-speaking country located on the continent of Africa.", hint: "Think about the name 'Equatorial Guinea'.", options: [
+                { text: "False", correct: true, rationale: "Equatorial Guinea is in Africa. Ecuador is in South America." },
+                { text: "True", correct: false, rationale: "Incorrect." }
+            ]},
+            // Image: Map of Honduras
+            { text: "Q46. Tegucigalpa is the capital of...", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Honduras_%28orthographic_projection%29.svg/640px-Honduras_%28orthographic_projection%29.svg.png", hint: "Central American country.", options: [
+                { text: "Honduras", correct: true, rationale: "Correct." },
+                { text: "Costa Rica", correct: false, rationale: "Capital is San José." },
+                { text: "El Salvador", correct: false, rationale: "Capital is San Salvador." },
+                { text: "Cuba", correct: false, rationale: "Capital is Havana." }
+            ]},
+            // Image: Map of Spain (Fixed URL)
+            { text: "Q47. What country is this?", image: "https://european-union.europa.eu/sites/default/files/styles/oe_theme_medium_no_crop/public/2024-01/Spain.png?itok=8nVzJRxM", hint: "Iberian peninsula.", options: [
+                { text: "España", correct: true, rationale: "Correct." },
+                { text: "Europa", correct: false, rationale: "This is a continent." },
+                { text: "Madrid", correct: false, rationale: "This is a city." },
+                { text: "Ecuador", correct: false, rationale: "This is in South America." }
+            ]},
+            // Image: Map of Ecuador (Fixed URL)
+            { text: "Q48. What country is this?", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/ECU_orthographic.svg/250px-ECU_orthographic.svg.png", hint: "Named after the Equator.", options: [
+                { text: "Ecuador", correct: true, rationale: "Correct." },
+                { text: "Perú", correct: false, rationale: "Incorrect." },
+                { text: "Colombia", correct: false, rationale: "Incorrect." },
+                { text: "Venezuela", correct: false, rationale: "Incorrect." }
+            ]},
+            { text: "Q49. Which of these groups contains a word that is NOT a verb?", hint: "Look for adjectives or nouns.", options: [
+                { text: "Caminar, trabajador, vivir", correct: true, rationale: "'Trabajador' is an adjective/noun (worker/hard-working)." },
+                { text: "Correr, abrir, cantar", correct: false, rationale: "All are verbs." },
+                { text: "Nadar, querer, sentir", correct: false, rationale: "All are verbs." },
+                { text: "Estudiar, leer, escribir", correct: false, rationale: "All are verbs." }
+            ]}
+        ];
+
+        // State & Logic
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answered = false;
+        let studentName = "";
+        let answersLog = [];
+
+        const screens = {
+            start: document.getElementById('start-screen'),
+            question: document.getElementById('question-screen'),
+            result: document.getElementById('result-screen')
+        };
+        const ui = {
+            progressContainer: document.getElementById('progress-container'),
+            progressBar: document.getElementById('progress-bar'),
+            scoreBadge: document.getElementById('score-badge'),
+            currentScore: document.getElementById('current-score'),
+            qNumber: document.getElementById('q-number'),
+            totalQuestions: document.getElementById('total-questions'),
+            questionText: document.getElementById('question-text'),
+            optionsContainer: document.getElementById('options-container'),
+            textInputContainer: document.getElementById('text-input-container'), 
+            answerInput: document.getElementById('answer-input'), 
+            submitTextBtn: document.getElementById('submit-text-btn'), 
+            nextBtn: document.getElementById('next-btn'),
+            feedbackArea: document.getElementById('feedback-area'),
+            feedbackTitle: document.getElementById('feedback-title'),
+            feedbackText: document.getElementById('feedback-text'),
+            feedbackIcon: document.getElementById('feedback-icon'),
+            hintBox: document.getElementById('hint-box'),
+            hintText: document.getElementById('hint-text'),
+            imageContainer: document.getElementById('image-container'),
+            questionImg: document.getElementById('question-img')
+        };
+
+        // Window Close Protection
+        window.addEventListener('beforeunload', function (e) {
+            if (studentName !== "") { 
+                e.preventDefault(); 
+                e.returnValue = 'Are you sure to exit without saving your certificate which is the only evidence of your work?'; 
+                return 'Are you sure to exit without saving your certificate which is the only evidence of your work?';
+            }
+        });
+
+        // Shuffle function
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // Normalize text helper
+        function normalizeText(text) {
+            return text.toLowerCase()
+                .normalize("NFD").replace(/[\u0300-\u036f]/g, "") // Remove accents
+                .replace(/[^\w\s]/gi, '') // Remove punctuation
+                .trim();
+        }
+
+        function startQuiz() {
+            const nameInput = document.getElementById('initial-student-name');
+            const val = nameInput.value.trim();
+            
+            if (!val) {
+                alert("Please enter your First and Last Name to begin.");
+                nameInput.focus();
+                nameInput.classList.add('border-red-500');
+                return;
+            }
+            
+            studentName = val;
+
+            screens.start.classList.add('hidden');
+            screens.question.classList.remove('hidden');
+            ui.progressContainer.classList.remove('hidden');
+            // ui.scoreBadge.classList.remove('hidden'); // Kept hidden based on request logic
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const q = questions[currentQuestionIndex];
+            answered = false;
+            
+            ui.nextBtn.classList.add('hidden');
+            ui.feedbackArea.classList.add('hidden');
+            ui.hintBox.classList.add('hidden');
+            ui.optionsContainer.innerHTML = '';
+            ui.answerInput.value = ''; // Clear text input
+            
+            // Image handling
+            if (q.image) {
+                ui.imageContainer.classList.remove('hidden');
+                ui.questionImg.src = q.image;
+            } else {
+                ui.imageContainer.classList.add('hidden');
+                ui.questionImg.src = "";
+            }
+
+            ui.qNumber.textContent = currentQuestionIndex + 1;
+            ui.totalQuestions.textContent = questions.length;
+            ui.questionText.textContent = q.text;
+            ui.hintText.textContent = q.hint;
+            
+            const progress = ((currentQuestionIndex) / questions.length) * 100;
+            ui.progressBar.style.width = `${progress}%`;
+
+            // Check Question Type
+            if (q.type === 'text') {
+                // Show Text Input
+                ui.optionsContainer.classList.add('hidden');
+                ui.textInputContainer.classList.remove('hidden');
+                
+                // Enable submit button
+                ui.submitTextBtn.disabled = false;
+                ui.submitTextBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                
+                // Handle Enter Key
+                ui.answerInput.onkeydown = function(e){
+                    if(e.key === 'Enter' && !answered){
+                        checkTextAnswer();
+                    }
+                };
+                
+                ui.submitTextBtn.onclick = checkTextAnswer;
+
+            } else {
+                // Show Options Buttons (Multiple Choice)
+                ui.optionsContainer.classList.remove('hidden');
+                ui.textInputContainer.classList.add('hidden');
+
+                // Shuffle Options before displaying
+                const shuffledOptions = shuffleArray([...q.options]);
+
+                shuffledOptions.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.className = "option-btn w-full text-left p-4 rounded-xl border-2 border-gray-100 bg-white hover:border-red-200 text-gray-700 font-medium flex items-center justify-between group";
+                    btn.innerHTML = `<span>${opt.text}</span><i class="far fa-circle text-gray-300 group-hover:text-red-400"></i>`;
+                    btn.onclick = () => checkAnswer(opt, btn);
+                    ui.optionsContainer.appendChild(btn);
+                });
+            }
+        }
+
+        function showHint() {
+            if (answered) return;
+            ui.hintBox.classList.remove('hidden');
+        }
+
+        function checkTextAnswer() {
+            if (answered) return;
+            answered = true;
+
+            const q = questions[currentQuestionIndex];
+            const qNum = q.text.split('.')[0]; 
+            const userAns = ui.answerInput.value;
+            const normUserAns = normalizeText(userAns);
+            
+            // Check against valid answers
+            const isCorrect = q.validAnswers.some(ans => normalizeText(ans) === normUserAns);
+
+            // Log answer
+            answersLog.push({ qNum: qNum, correct: isCorrect });
+
+            if (isCorrect) {
+                score++;
+                ui.currentScore.textContent = score;
+            }
+
+            ui.submitTextBtn.disabled = true;
+            ui.submitTextBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            
+            // Auto advance logic for text or manual next? Request said "show big button"
+            // So we show the big next button
+            ui.nextBtn.classList.remove('hidden');
+            ui.textInputContainer.classList.add('hidden'); // Hide input to prevent tampering
+        }
+
+        function checkAnswer(selectedOption, btnElement) {
+            if (answered) return;
+            answered = true;
+
+            const buttons = ui.optionsContainer.querySelectorAll('button');
+            const q = questions[currentQuestionIndex];
+            const qNum = q.text.split('.')[0]; 
+            
+            // Log answer
+            answersLog.push({ qNum: qNum, correct: selectedOption.correct });
+
+            if (selectedOption.correct) {
+                score++;
+                ui.currentScore.textContent = score;
+            }
+
+            // Visual feedback: just select it, don't show red/green yet
+            btnElement.classList.add('selected');
+            btnElement.querySelector('i').className = "fas fa-check-circle"; // Use generic check for selection
+
+            buttons.forEach(btn => {
+                btn.disabled = true;
+                btn.classList.add('cursor-default');
+                if (btn !== btnElement) btn.classList.add('opacity-50');
+            });
+
+            ui.nextBtn.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                loadQuestion();
+            } else {
+                showResults();
+                generateCertificate(); // Auto-generate at end
+            }
+        }
+
+        function showResults() {
+            screens.question.classList.add('hidden');
+            ui.progressContainer.classList.add('hidden');
+            screens.result.classList.remove('hidden');
+
+            // Normalize Score to 100
+            const finalScore100 = Math.round((score / questions.length) * 100);
+
+            // Removed dependency on student-name input
+            // document.getElementById('student-name').value = studentName; 
+
+            document.getElementById('final-score-display').textContent = `${finalScore100} / 100`;
+            document.getElementById('final-correct').textContent = score;
+            document.getElementById('final-wrong').textContent = questions.length - score;
+
+            const iconContainer = document.getElementById('result-icon-container');
+            const msgContainer = document.getElementById('message-container');
+
+            if (finalScore100 >= 90) {
+                iconContainer.className += " bg-green-100 border-green-500 text-green-600";
+                iconContainer.innerHTML = '<i class="fas fa-trophy"></i>';
+                msgContainer.innerHTML = "¡Increíble!<br>You are definitely ready for the exam.";
+            } else if (finalScore100 >= 70) {
+                iconContainer.className += " bg-blue-100 border-blue-500 text-blue-600";
+                iconContainer.innerHTML = '<i class="fas fa-thumbs-up"></i>';
+                msgContainer.innerHTML = "Great job!<br>Just a little review on the weak spots and you'll be perfect.";
+            } else {
+                iconContainer.className += " bg-yellow-100 border-yellow-500 text-yellow-600";
+                iconContainer.innerHTML = '<i class="fas fa-book-reader"></i>';
+                msgContainer.innerHTML = "Good effort!<br>Review the topics you missed before the real exam.";
+            }
+        }
+
+        function generateCertificate() {
+            const name = studentName || "Student"; 
+
+            const canvas = document.getElementById('certCanvas');
+            const ctx = canvas.getContext('2d');
+            const now = new Date();
+            const dateStr = now.toLocaleDateString();
+            const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+            // Calculate score for certificate
+            const finalScore100 = Math.round((score / questions.length) * 100);
+
+            // Canvas Settings
+            canvas.height = 900; // Reduced height slightly as 4 columns fit better
+            const width = canvas.width;
+            const height = canvas.height;
+
+            ctx.fillStyle = "#fffbf0";
+            ctx.fillRect(0, 0, width, height);
+            
+            // Header Text - Reduced spacing
+            ctx.fillStyle = "#1f2937";
+            ctx.textAlign = "center";
+            
+            // Moved up Y coordinates to reduce header space
+            ctx.font = "bold 40px serif"; 
+            ctx.fillText("Certificate of Completion", width / 2, 60); // was 100
+            
+            ctx.font = "30px sans-serif";
+            ctx.fillText("Spanish II Semester Exam", width / 2, 100); // was 150
+
+            ctx.font = "italic 25px serif";
+            ctx.fillText("This certifies that", width / 2, 140); // was 200
+
+            ctx.font = "bold underline 40px serif"; // slightly smaller font
+            ctx.fillStyle = "#b91c1c";
+            ctx.fillText(name, width / 2, 190); // was 260
+
+            ctx.fillStyle = "#1f2937";
+            ctx.font = "italic 20px serif"; // slightly smaller font
+            ctx.fillText("has successfully completed the exam with a score of", width / 2, 230); // was 310
+
+            // REDUCED FONT SIZE
+            ctx.font = "bold 45px sans-serif"; // slightly smaller font
+            ctx.fillText(`${finalScore100} / 100`, width / 2, 285); // was 380
+
+            ctx.font = "18px sans-serif";
+            ctx.fillStyle = "#4b5563";
+            ctx.fillText(`Date: ${dateStr} - ${timeStr}`, width / 2, 320); // was 430
+
+            // Unique Certificate Code
+            const uniqueCode = "CERT-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).substring(2, 6).toUpperCase();
+            ctx.font = "12px monospace";
+            ctx.fillStyle = "#9ca3af";
+            ctx.textAlign = "right"; 
+            ctx.fillText(`ID: ${uniqueCode}`, width - 20, height - 20); 
+
+            // --- Draw Answer Summary Table (4 Columns) ---
+            ctx.textAlign = "left"; 
+            ctx.fillStyle = "#1f2937";
+            ctx.font = "bold 20px sans-serif";
+            ctx.fillText("Answer Summary:", 40, 360); // Moved up
+
+            ctx.font = "12px sans-serif"; // Smaller font for list
+            
+            // 4 Column Calculation
+            const numColumns = 4;
+            const itemsPerCol = Math.ceil(answersLog.length / numColumns);
+            const colWidth = (width - 80) / numColumns; // 80px total padding
+            const startX = 40;
+            let currentY = 390;
+            const lineHeight = 18;
+
+            for (let i = 0; i < answersLog.length; i++) {
+                const item = answersLog[i];
+                // Simplify text for space: "Q1: Correct" -> "Q1: OK" or symbols if needed, but text fits
+                const text = `${item.qNum}: ${item.correct ? "Correct" : "Incorrect"}`;
+                
+                // Color coding
+                if (item.correct) ctx.fillStyle = "#15803d"; // Green
+                else ctx.fillStyle = "#b91c1c"; // Red
+
+                // Column Logic
+                const colIndex = Math.floor(i / itemsPerCol);
+                const rowIndex = i % itemsPerCol;
+                
+                const x = startX + (colIndex * colWidth);
+                const y = 390 + (rowIndex * lineHeight);
+
+                ctx.fillText(text, x, y);
+            }
+
+            // PDF GENERATION LOGIC
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'portrait' });
+            
+            const imgData = canvas.toDataURL('image/png');
+            const imgProps = doc.getImageProperties(imgData);
+            const pdfWidth = doc.internal.pageSize.getWidth();
+            const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+            
+            doc.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+
+            // Display Logic
+            const certImg = document.getElementById('generated-cert-img');
+            const displaySection = document.getElementById('cert-display-section');
+            const downloadLink = document.getElementById('download-pdf-btn');
+
+            certImg.src = imgData;
+            
+            // Set download button action
+            downloadLink.onclick = function() {
+                doc.save(`Certificate_${name.replace(/\s+/g, '_')}.pdf`);
+            };
+
+            // Switch sections
+            displaySection.classList.remove('hidden');
+
+            // Scroll to certificate
+            displaySection.scrollIntoView({ behavior: 'smooth' });
+
+            // Auto-trigger download
+            doc.save(`Certificate_${name.replace(/\s+/g, '_')}.pdf`);
+        }
+    </script>
+</body>
+</html>
